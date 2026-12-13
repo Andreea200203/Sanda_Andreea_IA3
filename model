@@ -1,0 +1,26 @@
+import torch
+import torch.nn as nn
+import torch.nn.functional as F
+
+
+class DocumentClassifier(nn.Module):
+
+    def __init__(self, vocab_size: int, embed_dim: int = 64, num_classes: int = 4):
+        super().__init__()
+        self.embedding = nn.Embedding(vocab_size, embed_dim, padding_idx=0)
+        self.fc1 = nn.Linear(embed_dim, 64)
+        self.fc2 = nn.Linear(64, num_classes)
+
+    def get_emb(self, x: torch.Tensor) -> torch.Tensor:
+        """Maps discrete token IDs to continuous embeddings bounded in [0, 1]."""
+        return torch.sigmoid(self.embedding(x))
+
+    def forward_emb(self, emb: torch.Tensor) -> torch.Tensor:
+        """Forward pass starting from continuous embedding tensors."""
+        pooled = emb.mean(dim=1)  # Global average pooling across sequence length
+        hidden = F.relu(self.fc1(pooled))
+        return self.fc2(hidden)
+
+    def forward(self, x: torch.Tensor) -> torch.Tensor:
+        emb = self.get_emb(x)
+        return self.forward_emb(emb)
